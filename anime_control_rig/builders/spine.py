@@ -106,9 +106,13 @@ def build_spine_edit(arm, mapping: Dict[str, str], floor_z: float) -> Dict[str, 
         src = ebones[src_name]
         eb = ebones.new(ctrl_name(cname))
         eb.head = src.head.copy()
-        eb.tail = src.tail.copy()
-        if (eb.tail - eb.head).length < 0.04:
+        vec = src.tail - src.head
+        if vec.length < 1e-5:
             eb.tail = eb.head + Vector((0.0, 0.0, 0.10))
+        elif vec.length < 0.04:
+            eb.tail = eb.head + vec.normalized() * 0.06
+        else:
+            eb.tail = src.tail.copy()
         if use_roll:
             eb.roll = src.roll
         eb.parent = parent_eb
@@ -200,7 +204,11 @@ def setup_spine_pose(arm_obj, mapping: Dict[str, str], created: Dict[str, str], 
         assign_widget(pb, "WGT_Root_Arrows", scale=(height_scale, height_scale, height_scale), wire_width=2.4)
         orig_root = mapping.get("root")
         if orig_root and orig_root in pbones and orig_root != pb.name:
-            _copy_transforms_constraint(pbones[orig_root], arm_obj, pb.name, f"{ACR_CONSTRAINT_PREFIX}Root")
+            c_root = pbones[orig_root].constraints.new("CHILD_OF")
+            c_root.name = f"{ACR_CONSTRAINT_PREFIX}Root"
+            c_root.target = arm_obj
+            c_root.subtarget = pb.name
+            c_root.inverse_matrix = pb.bone.matrix_local.inverted()
 
     if "cog" in created:
         pb = pbones[created["cog"]]

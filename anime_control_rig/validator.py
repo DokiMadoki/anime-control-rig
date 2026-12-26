@@ -51,7 +51,8 @@ def validate_rig(armature_obj) -> Tuple[bool, List[Tuple[str, str, str]]]:
     max_rot_drift = 0.0
     worst_loc_bone = ""
     worst_rot_bone = ""
-    drift_targets = [mapping[cid] for cid in REQUIRED_CORE_BONES if cid in mapping]
+    extra_drift_ids = ("shoulder_l", "shoulder_r", "neck", "upper_chest", "pelvis", "eye_l", "eye_r")
+    drift_targets = [mapping[cid] for cid in (*REQUIRED_CORE_BONES, *extra_drift_ids) if cid in mapping]
     drift_targets.extend([
         "CTRL_Root", "CTRL_Head", "CTRL_Eye_Target",
         "CTRL_Hand_IK.L", "CTRL_Hand_IK.R",

@@ -172,21 +172,24 @@ def _build_shape_geometry(shape_name: str):
     if shape_name == "WGT_Clavicle_Arc":
         # Smooth epaulette / shoulder pad double-arc curving along +Y and lifted in +Z
         parts = []
-        for z_off in (0.065, 0.088):
+        y0, y1 = 0.01, 0.12
+        z_lo, z_hi, arch = 0.024, 0.042, 0.022
+        for z_off in (z_lo, z_hi):
             verts = []
             edges = []
             for i in range(11):
                 t = i / 10.0
-                y = t * 0.11
-                z = z_off + math.sin(t * math.pi) * 0.032
+                y = y0 + t * (y1 - y0)
+                z = z_off + math.sin(t * math.pi) * arch
                 verts.append((0.0, y, z))
                 if i > 0:
                     edges.append((i - 1, i))
             parts.append((verts, edges))
-        parts.append(([(0.0, 0.0, 0.065), (0.0, 0.0, 0.088)], [(0, 1)]))
-        parts.append(([(0.0, 0.11, 0.065), (0.0, 0.11, 0.088)], [(0, 1)]))
-        for x_off in (-0.018, 0.018):
-            parts.append(([(x_off, 0.055, 0.097), (x_off, 0.055, 0.12)], [(0, 1)]))
+        parts.append(([(0.0, y0, z_lo), (0.0, y0, z_hi)], [(0, 1)]))
+        parts.append(([(0.0, y1, z_lo), (0.0, y1, z_hi)], [(0, 1)]))
+        y_mid = 0.5 * (y0 + y1)
+        for x_off in (-0.016, 0.016):
+            parts.append(([(x_off, y_mid, z_lo + arch), (x_off, y_mid, z_hi + arch)], [(0, 1)]))
         return _merge_mesh_parts(parts)
 
     if shape_name == "WGT_Hand_IK_Grip":
