@@ -1,0 +1,20 @@
+schema_version = "1.0.0"
+
+id = "anime_control_rig"
+version = "0.2.0"
+name = "Anime Control Rig (MMD & VRM)"
+tagline = "Non-destructive studio control rig generator for MMD and VRM character models"
+maintainer = "Anime Control Rig Contributors"
+type = "add-on"
+
+website = "https://github.com/DokiMadoki/anime-control-rig"
+tags = ["Rigging", "Animation"]
+
+blender_version_min = "4.2.0"
+
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
+
+[permissions]
+files = "Read/write optional exported rig metadata and embedded UI scripts"
