@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 class TestV02Features(unittest.TestCase):
     def test_version_bumped_to_020(self):
         data = tomllib.loads((ROOT / "blender_manifest.toml").read_text(encoding="utf-8"))
-        self.assertEqual(data["version"], "0.2.0")
+        parts = tuple(int(x) for x in data["version"].split("."))
+        self.assertGreaterEqual(parts, (0, 3, 0))
 
     def test_face_board_collection_present(self):
         self.assertIn(COL_FACE_BOARD, ALL_BONE_COLLECTIONS)

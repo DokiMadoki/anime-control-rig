@@ -3,7 +3,7 @@
 bl_info = {
     "name": "Anime Control Rig (MMD & VRM)",
     "author": "Anime Control Rig Contributors",
-    "version": (0, 2, 0),
+    "version": (0, 3, 0),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar > Anime Rig",
     "description": "Auto-generate and non-destructively fine-tune studio control rigs for MMD and VRM character models.",

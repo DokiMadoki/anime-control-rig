@@ -15,6 +15,14 @@ from .mapper import auto_map_armature, translate_armature_jp_to_en
 from .outfit_toggles import setup_outfit_toggles
 from .rig_builder import build_control_rig, get_active_mapping_dict, teardown_control_rig
 from .rig_ui_embed import generate_embedded_rig_ui
+from .skit_tools import (
+    apply_auto_blink_to_rig,
+    apply_lipsync_to_rig,
+    apply_micro_idle_to_rig,
+    clear_auto_blink_keys,
+    clear_lipsync_keys,
+    clear_micro_idle_keys,
+)
 from .snapping import (
     get_space_prop_and_ctrl,
     snap_fk_to_ik,
@@ -404,6 +412,146 @@ class ACR_OT_ResetExpressions(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class ACR_OT_GenerateLipsync(bpy.types.Operator):
+    bl_idname = "acr.generate_lipsync"
+    bl_label = "Generate Lipsync"
+    bl_description = "Analyze dialogue audio and keyframe A/I/U/E/O shape keys on the character"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        arm = _get_armature(context)
+        if not arm:
+            return {"CANCELLED"}
+        s = arm.data.acr_settings
+        try:
+            info = apply_lipsync_to_rig(
+                arm,
+                context.scene,
+                filepath=s.lipsync_audio_path,
+                start_frame=s.lipsync_start_frame,
+                gain=s.lipsync_gain,
+                threshold=s.lipsync_threshold,
+                smoothing=s.lipsync_smoothing,
+                on_twos=s.lipsync_on_twos,
+                add_audio_strip=s.lipsync_add_audio_strip,
+            )
+        except Exception as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        v_list = ", ".join(info["visemes"].keys())
+        self.report(
+            {"INFO"},
+            f"Lipsync: {info['frames']} frames ({v_list}) across {info['meshes']} mesh(es), {info['keyframes']} keys.",
+        )
+        return {"FINISHED"}
+
+
+class ACR_OT_ClearLipsync(bpy.types.Operator):
+    bl_idname = "acr.clear_lipsync"
+    bl_label = "Clear Lipsync"
+    bl_description = "Remove keyframes from matched A/I/U/E/O viseme shape keys"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        arm = _get_armature(context)
+        if not arm:
+            return {"CANCELLED"}
+        removed = clear_lipsync_keys(arm)
+        self.report({"INFO"}, f"Cleared {removed} lipsync fcurve(s).")
+        return {"FINISHED"}
+
+
+class ACR_OT_GenerateAutoBlink(bpy.types.Operator):
+    bl_idname = "acr.generate_auto_blink"
+    bl_label = "Generate Auto-Blink"
+    bl_description = "Generate natural asymmetric anime blinks across the timeline range"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        arm = _get_armature(context)
+        if not arm:
+            return {"CANCELLED"}
+        s = arm.data.acr_settings
+        fps = float(context.scene.render.fps) / max(1e-6, float(context.scene.render.fps_base))
+        try:
+            info = apply_auto_blink_to_rig(
+                arm,
+                frame_start=context.scene.frame_start,
+                frame_end=context.scene.frame_end,
+                fps=fps,
+                interval_sec=s.blink_interval,
+                duration_frames=s.blink_duration,
+                double_blink_chance=s.blink_double_chance,
+                seed=s.blink_seed,
+            )
+        except Exception as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Auto-Blink: {info['blinks']} blink(s) on '{info['morph']}' ({info['meshes']} mesh(es)).")
+        return {"FINISHED"}
+
+
+class ACR_OT_ClearAutoBlink(bpy.types.Operator):
+    bl_idname = "acr.clear_auto_blink"
+    bl_label = "Clear Blink"
+    bl_description = "Remove keyframes from the matched blink shape key"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        arm = _get_armature(context)
+        if not arm:
+            return {"CANCELLED"}
+        removed = clear_auto_blink_keys(arm)
+        self.report({"INFO"}, f"Cleared {removed} blink fcurve(s).")
+        return {"FINISHED"}
+
+
+class ACR_OT_GenerateMicroIdle(bpy.types.Operator):
+    bl_idname = "acr.generate_micro_idle"
+    bl_label = "Generate Micro-Idle"
+    bl_description = "Add subtle breathing, head sway, and eye saccade keyframes across the timeline"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        arm = _get_armature(context)
+        if not arm:
+            return {"CANCELLED"}
+        s = arm.data.acr_settings
+        fps = float(context.scene.render.fps) / max(1e-6, float(context.scene.render.fps_base))
+        try:
+            info = apply_micro_idle_to_rig(
+                arm,
+                frame_start=context.scene.frame_start,
+                frame_end=context.scene.frame_end,
+                fps=fps,
+                intensity=s.idle_intensity,
+                breathing=s.idle_breathing,
+                head_sway=s.idle_head_sway,
+                eye_saccades=s.idle_eye_saccades,
+                seed=s.idle_seed,
+            )
+        except Exception as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Micro-Idle: keyed {info['bones']} controls ({info['keyframes']} keys).")
+        return {"FINISHED"}
+
+
+class ACR_OT_ClearMicroIdle(bpy.types.Operator):
+    bl_idname = "acr.clear_micro_idle"
+    bl_label = "Clear Idle"
+    bl_description = "Remove micro-idle keyframes from chest, neck, head, shoulders, and eye target"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        arm = _get_armature(context)
+        if not arm:
+            return {"CANCELLED"}
+        removed = clear_micro_idle_keys(arm)
+        self.report({"INFO"}, f"Cleared {removed} micro-idle fcurve(s).")
+        return {"FINISHED"}
+
+
 classes = (
     ACR_OT_AutoMap,
     ACR_OT_TranslateJP,
@@ -425,6 +573,12 @@ classes = (
     ACR_OT_ApplyToonShader,
     ACR_OT_ResetPose,
     ACR_OT_ResetExpressions,
+    ACR_OT_GenerateLipsync,
+    ACR_OT_ClearLipsync,
+    ACR_OT_GenerateAutoBlink,
+    ACR_OT_ClearAutoBlink,
+    ACR_OT_GenerateMicroIdle,
+    ACR_OT_ClearMicroIdle,
 )
 
 

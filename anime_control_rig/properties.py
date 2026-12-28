@@ -130,6 +130,33 @@ class ACR_Settings(bpy.types.PropertyGroup):
     physics_bones_count: IntProperty(name="Physics Bones Wired", default=0)
     use_wiggle_physics: BoolProperty(name="Use Real-Time Wiggle Physics", default=False)
 
+    # Skit Performance Suite: Audio Lipsync
+    lipsync_audio_path: StringProperty(
+        name="Audio Clip",
+        description="Dialogue audio file (.wav native; .mp3/.ogg/.m4a/.flac/.mp4 via ffmpeg)",
+        default="",
+        subtype="FILE_PATH",
+    )
+    lipsync_start_frame: IntProperty(name="Start Frame", default=1, min=1)
+    lipsync_gain: FloatProperty(name="Gain", default=1.0, min=0.1, max=2.5)
+    lipsync_threshold: FloatProperty(name="Silence Threshold", default=0.06, min=0.01, max=0.4)
+    lipsync_smoothing: FloatProperty(name="Smoothing", default=0.35, min=0.0, max=0.85)
+    lipsync_on_twos: BoolProperty(name="Anime On-Twos (Stepped)", default=False)
+    lipsync_add_audio_strip: BoolProperty(name="Add Audio to Sequencer", default=True)
+
+    # Skit Performance Suite: Auto-Blink
+    blink_interval: FloatProperty(name="Interval (s)", default=3.2, min=0.8, max=10.0)
+    blink_duration: IntProperty(name="Blink Frames", default=5, min=2, max=15)
+    blink_double_chance: FloatProperty(name="Double-Blink Chance", default=0.18, min=0.0, max=0.8)
+    blink_seed: IntProperty(name="Seed", default=42, min=0)
+
+    # Skit Performance Suite: Micro-Idle
+    idle_intensity: FloatProperty(name="Intensity", default=1.0, min=0.1, max=2.5)
+    idle_breathing: BoolProperty(name="Breathing", default=True)
+    idle_head_sway: BoolProperty(name="Head Sway", default=True)
+    idle_eye_saccades: BoolProperty(name="Eye Saccades", default=True)
+    idle_seed: IntProperty(name="Seed", default=42, min=0)
+
 
 classes = (
     ACR_BoneMappingItem,

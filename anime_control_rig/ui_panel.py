@@ -380,11 +380,71 @@ class ACR_PT_ToolsPanel(bpy.types.Panel):
         pbox.operator("acr.apply_toon_shader", icon="MATERIAL")
 
 
+class ACR_PT_SkitPanel(bpy.types.Panel):
+    bl_label = "Skit Performance"
+    bl_idname = "VIEW3D_PT_acr_skit"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Anime Rig"
+
+    @classmethod
+    def poll(cls, context):
+        obj = context.active_object
+        return obj is not None and obj.type == "ARMATURE" and obj.data.acr_settings.is_generated
+
+    def draw(self, context):
+        layout = self.layout
+        arm = context.active_object
+        settings = arm.data.acr_settings
+
+        # 1. Audio Lipsync
+        lbox = layout.box()
+        lbox.label(text="Audio Lipsync (A/I/U/E/O)", icon="SPEAKER")
+        lbox.prop(settings, "lipsync_audio_path", text="")
+        col = lbox.column(align=True)
+        col.prop(settings, "lipsync_start_frame")
+        col.prop(settings, "lipsync_gain", slider=True)
+        col.prop(settings, "lipsync_threshold", slider=True)
+        col.prop(settings, "lipsync_smoothing", slider=True)
+        lrow = lbox.row(align=True)
+        lrow.prop(settings, "lipsync_on_twos", text="On Twos")
+        lrow.prop(settings, "lipsync_add_audio_strip", text="Add to VSE")
+        lbtns = lbox.row(align=True)
+        lbtns.operator("acr.generate_lipsync", icon="PLAY_SOUND")
+        lbtns.operator("acr.clear_lipsync", text="Clear", icon="TRASH")
+
+        # 2. Auto-Blink
+        bbox = layout.box()
+        bbox.label(text="Auto-Blink", icon="HIDE_OFF")
+        bcol = bbox.column(align=True)
+        bcol.prop(settings, "blink_interval")
+        bcol.prop(settings, "blink_duration")
+        bcol.prop(settings, "blink_double_chance", slider=True)
+        bcol.prop(settings, "blink_seed")
+        bbtns = bbox.row(align=True)
+        bbtns.operator("acr.generate_auto_blink", icon="KEYTYPE_KEYFRAME_VEC")
+        bbtns.operator("acr.clear_auto_blink", text="Clear", icon="TRASH")
+
+        # 3. Micro-Idle (Breathing, Head Sway & Eye Saccades)
+        ibox = layout.box()
+        ibox.label(text="Micro-Idle (Alive Layer)", icon="ANIM")
+        ibox.prop(settings, "idle_intensity", slider=True)
+        irow = ibox.row(align=True)
+        irow.prop(settings, "idle_breathing", text="Breath")
+        irow.prop(settings, "idle_head_sway", text="Head")
+        irow.prop(settings, "idle_eye_saccades", text="Eyes")
+        ibox.prop(settings, "idle_seed")
+        ibtns = ibox.row(align=True)
+        ibtns.operator("acr.generate_micro_idle", icon="FORCE_WIND")
+        ibtns.operator("acr.clear_micro_idle", text="Clear", icon="TRASH")
+
+
 classes = (
     ACR_UL_BoneMappings,
     ACR_UL_SecondaryChains,
     ACR_PT_SetupPanel,
     ACR_PT_AnimatorPanel,
+    ACR_PT_SkitPanel,
     ACR_PT_ToolsPanel,
 )
 
