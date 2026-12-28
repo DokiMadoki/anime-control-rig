@@ -43,8 +43,8 @@ IDLE_CTRL_BONES: Tuple[str, ...] = (
 
 # Representative frequencies (Hz) for pure-Python Goertzel fallback per band
 _BAND_RANGES: Tuple[Tuple[float, float], ...] = (
-    (200.0, 650.0),    # Low: U / O fundamental & F1
-    (650.0, 1250.0),   # Low-Mid: A / O F1
+    (260.0, 620.0),    # Low: U / O fundamental & F1 (skips rumble/BGM bass)
+    (620.0, 1250.0),   # Low-Mid: A / O F1
     (1250.0, 2300.0),  # Mid-High: E / A F2
     (2300.0, 4500.0),  # High: I / sibilants F2-F3
 )
@@ -150,8 +150,21 @@ def _read_wav_mono_float(wav_path: str) -> Tuple[List[float], int]:
     return samples, sample_rate
 
 
+def _read_with_blender_aud(filepath: str, target_sr: int = 22050) -> Tuple[List[float], int]:
+    """Decode any audio/video container supported by Blender's built-in aud library."""
+    import aud  # type: ignore
+
+    snd = aud.Sound.file(filepath).rechannel(1).resample(target_sr, False)
+    arr = snd.data()
+    if hasattr(arr, "reshape"):
+        samples = arr.reshape(-1).astype(float).tolist()
+    else:
+        samples = [float(x[0] if isinstance(x, (list, tuple)) else x) for x in arr]
+    return samples, target_sr
+
+
 def load_audio_mono_float(filepath: str) -> Tuple[List[float], int]:
-    """Load WAV natively, or transcode MP3/OGG/M4A/FLAC/MP4/WebM via ffmpeg."""
+    """Load WAV natively, or decode MP3/OGG/M4A/Opus/WebM/MP4 via Blender `aud` or ffmpeg."""
     if not filepath or not os.path.isfile(filepath):
         raise FileNotFoundError(f"Audio file not found: {filepath}")
 
@@ -159,11 +172,19 @@ def load_audio_mono_float(filepath: str) -> Tuple[List[float], int]:
     if ext == ".wav":
         return _read_wav_mono_float(filepath)
 
+    # Prefer Blender's built-in aud/FFmpeg decoder when running inside Blender (zero external deps)
+    try:
+        import aud as _aud  # noqa: F401
+    except ImportError:
+        _aud = None
+    if _aud is not None:
+        return _read_with_blender_aud(filepath)
+
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError(
             f"Unsupported format '{ext}' without ffmpeg installed. "
-            "Convert the clip to .wav (PCM) or install ffmpeg."
+            "Run inside Blender (uses built-in audio decoder), convert to .wav, or install ffmpeg."
         )
 
     fd, tmp_wav = tempfile.mkstemp(prefix="acr_lip_", suffix=".wav")
@@ -242,11 +263,11 @@ def _formants_to_vowels(bands: Tuple[float, float, float, float]) -> Dict[str, f
 
     # Spectral formant heuristic tuned for speech & anime dialogue
     scores = {
-        "A": r_lmid * 1.15 + r_mhigh * 0.45,
-        "O": r_low * 0.70 + r_lmid * 0.70,
-        "U": r_low * 1.15 + r_high * 0.05,
-        "E": r_mhigh * 1.10 + r_lmid * 0.25 + r_high * 0.20,
-        "I": r_high * 1.25 + r_mhigh * 0.35,
+        "A": r_lmid * 1.25 + r_mhigh * 0.45,
+        "O": r_low * 0.75 + r_lmid * 0.75,
+        "U": r_low * 0.85 + r_high * 0.05,
+        "E": r_mhigh * 1.15 + r_lmid * 0.25 + r_high * 0.25,
+        "I": r_high * 1.30 + r_mhigh * 0.35,
     }
     peak = max(scores.values())
     if peak <= 1e-9:
@@ -639,6 +660,9 @@ def apply_lipsync_to_rig(
     if add_audio_strip:
         try:
             strip_added = _add_vse_audio_strip(scene, resolved, start_frame)
+            scene.sync_mode = "AUDIO_SYNC"
+            scene.use_audio = False  # Blender RNA AUDIO_MUTE flag: False = unmuted (play audio)
+            scene.use_audio_scrub = True
         except Exception:
             strip_added = False
 

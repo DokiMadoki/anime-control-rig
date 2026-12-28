@@ -14,6 +14,10 @@ A **Blender 4.2+ Extension / Add-on** that automatically generates a studio-grad
 - **Auto-Built MMD Physics & Split Toggles**: Automatically runs `mmd_tools.build_rig()` when rigid bodies are unbuilt, hides raw rigid-body/joint meshes, splits constraints into `Physics_Hair`, `Physics_Skirt_Coat`, and `Physics_Accessories` (defaulting to `0.0` Pose Mode), and embeds a standalone `<Armature>_rig_ui.py` panel in the `.blend`.
 - **Industry-Standard Wireframe Widgets**: Height-proportional Rigify/CloudRig/mGear-style shapes in a hidden `WGT_ACR_Shapes` collection (`custom_shape_wire_width` 1.5–2.4), plus one-click **Reset Widgets**.
 - **Built-in Rig Validator**: Checks core bone mapping, rest-pose drift (`m`/`°`), rest-pose pop, evaluated shoe-mesh foot-roll floor penetration, physics defaults, root translation, and broken drivers.
+- **Skit Performance Suite (`v0.3.0`)**: Dedicated **Skit Performance** N-panel with one-click generation & clearing (supports Blender 4.2+ and Blender 5.x slotted Actions):
+  - **Audio Lipsync (`A / I / U / E / O`)**: Native `.wav` decoding plus zero-dependency `.webm`/`.opus`/`.mp3`/`.m4a`/`.ogg`/`.mp4` decoding via Blender's built-in `aud` decoder (`ffmpeg` fallback outside Blender). Includes rebalanced 4-band formant analysis, silence gating, smoothing, optional **On Twos** stepped anime hold, and automatic VSE audio strip insertion with `AUDIO_SYNC`, scrubbing, and unmuted playback.
+  - **Auto-Blink**: Deterministic seeded asymmetric anime blinks with interval jitter and double-blink chance across MMD JP/EN, VRM, and bilingual morph names.
+  - **Micro-Idle (Alive Layer)**: Subtle chest/shoulder breathing, non-repeating head/neck sway, and hold-then-snap eye saccades.
 
 ## Installation
 
@@ -34,8 +38,7 @@ A **Blender 4.2+ Extension / Add-on** that automatically generates a studio-grad
 
 Pure-Python unit tests:
 ```bash
-python3 -m unittest discover -s tests -p "test_mapper.py"
-python3 -m unittest discover -s tests -p "test_math_and_specs.py"
+python3 -m unittest discover -s tests -v
 ```
 
 Headless Blender E2E test (when Blender 4.2+ is installed locally):
